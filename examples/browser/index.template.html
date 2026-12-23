@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>hybrid-pq — démonstration interactive</title>
+    <meta
+      name="description"
+      content="Démonstration interactive de signatures et de chiffrement hybrides post-quantiques : Ed25519 + ML-DSA, X25519 + ML-KEM."
+    />
+    <style>
+      :root {
+        color-scheme: dark;
+        --bg: #0b0f14;
+        --surface: #121821;
+        --surface-2: #0f141c;
+        --border: #243044;
+        --text: #e6edf6;
+        --muted: #93a3b8;
+        --accent: #5eead4;
+        --accent-2: #818cf8;
+        --ok: #34d399;
+        --ko: #f87171;
+        --warn: #fbbf24;
+        --mono: ui-monospace, "SF Mono", "Cascadia Code", "Roboto Mono", Menlo, monospace;
+        --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background:
+          radial-gradient(1200px 600px at 80% -10%, rgba(129, 140, 248, 0.12), transparent 60%),
+          radial-gradient(900px 500px at 0% 10%, rgba(94, 234, 212, 0.1), transparent 55%),
+          var(--bg);
+        color: var(--text);
+        font-family: var(--sans);
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      .wrap {
+        max-width: 940px;
+        margin: 0 auto;
+        padding: 32px 20px 64px;
+      }
+      header.hero {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 8px;
+      }
+      .mark {
+        width: 52px;
+        height: 52px;
+        flex: 0 0 auto;
+      }
+      h1 {
+        font-size: clamp(1.5rem, 3vw, 2rem);
+        margin: 0;
+        letter-spacing: -0.01em;
+      }
+      .subtitle {
+        margin: 2px 0 0;
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+      .lede {
+        color: var(--muted);
+        max-width: 68ch;
+        margin: 18px 0 26px;
+      }
+      .lede strong {
+        color: var(--text);
+        font-weight: 600;
+      }
+      .grid {
+        display: grid;
+        gap: 18px;
+      }
+      .card {
+        background: linear-gradient(180deg, var(--surface), var(--surface-2));
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 20px;
+      }
+      .card h2 {
+        font-size: 1.08rem;
+        margin: 0 0 4px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .tag {
+        font-family: var(--mono);
+        font-size: 0.72rem;
+        color: var(--accent);
+        border: 1px solid rgba(94, 234, 212, 0.35);
+        background: rgba(94, 234, 212, 0.08);
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-weight: 500;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 0.88rem;
+        margin: 4px 0 14px;
+      }
+      label.field {
+        display: block;
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-bottom: 6px;
+      }
+      textarea,
+      input[type="text"] {
+        width: 100%;
+        background: #0a0e14;
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 10px;
+        padding: 11px 12px;
+        font-family: var(--mono);
+        font-size: 0.9rem;
+        resize: vertical;
+      }
+      textarea:focus,
+      input:focus,
+      button:focus-visible {
+        outline: 2px solid var(--accent-2);
+        outline-offset: 2px;
+      }
+      .row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-top: 12px;
+      }
+      button {
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 600;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #182130;
+        color: var(--text);
+        padding: 10px 14px;
+        cursor: pointer;
+        transition: transform 0.05s ease, background 0.15s ease, border-color 0.15s ease;
+      }
+      button:hover {
+        background: #1e293b;
+      }
+      button:active {
+        transform: translateY(1px);
+      }
+      button.primary {
+        background: linear-gradient(180deg, #2dd4bf, #14b8a6);
+        color: #04231f;
+        border-color: transparent;
+      }
+      button.primary:hover {
+        background: linear-gradient(180deg, #5eead4, #2dd4bf);
+      }
+      button.danger {
+        background: rgba(248, 113, 113, 0.12);
+        border-color: rgba(248, 113, 113, 0.4);
+        color: #fecaca;
+      }
+      button.danger:hover {
+        background: rgba(248, 113, 113, 0.2);
+      }
+      .result {
+        margin-top: 16px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        background: #0a0e14;
+        padding: 14px;
+      }
+      .badges {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 10px;
+        margin-bottom: 12px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        font-family: var(--mono);
+        font-size: 0.82rem;
+        padding: 6px 10px;
+        border-radius: 999px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        background: #0f141c;
+      }
+      .badge .dot {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: var(--muted);
+      }
+      .badge[data-state="ok"] {
+        color: #bbf7d0;
+        border-color: rgba(52, 211, 153, 0.45);
+        background: rgba(52, 211, 153, 0.1);
+      }
+      .badge[data-state="ok"] .dot {
+        background: var(--ok);
+      }
+      .badge[data-state="ko"] {
+        color: #fecaca;
+        border-color: rgba(248, 113, 113, 0.45);
+        background: rgba(248, 113, 113, 0.1);
+      }
+      .badge[data-state="ko"] .dot {
+        background: var(--ko);
+      }
+      .verdict {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        font-size: 1rem;
+        padding: 8px 14px;
+        border-radius: 10px;
+        border: 1px solid var(--border);
+        background: #0f141c;
+        color: var(--muted);
+      }
+      .verdict[data-state="ok"] {
+        color: #bbf7d0;
+        border-color: rgba(52, 211, 153, 0.5);
+        background: rgba(52, 211, 153, 0.12);
+      }
+      .verdict[data-state="ko"] {
+        color: #fecaca;
+        border-color: rgba(248, 113, 113, 0.5);
+        background: rgba(248, 113, 113, 0.12);
+      }
+      .mono {
+        font-family: var(--mono);
+        font-size: 0.85rem;
+        word-break: break-all;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .small {
+        font-size: 0.82rem;
+      }
+      .kv {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 6px 14px;
+        margin-top: 12px;
+        font-size: 0.85rem;
+      }
+      .kv dt {
+        color: var(--muted);
+      }
+      .kv dd {
+        margin: 0;
+        font-family: var(--mono);
+        word-break: break-all;
+      }
+      .status {
+        margin-top: 12px;
+        font-size: 0.9rem;
+        min-height: 1.4em;
+      }
+      .status[data-state="ok"] {
+        color: var(--ok);
+      }
+      .status[data-state="ko"] {
+        color: var(--ko);
+      }
+      footer {
+        margin-top: 28px;
+        padding-top: 16px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 0.82rem;
+      }
+      @media (min-width: 720px) {
+        .grid.two {
+          grid-template-columns: 1fr 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="hero">
+        <svg class="mark" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <path
+            d="M32 5 54 14v16c0 13-9 23-22 29C19 53 10 43 10 30V14L32 5Z"
+            stroke="url(#g)"
+            stroke-width="2.5"
+          />
+          <path d="M22 32l7 7 14-15" stroke="#5eead4" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+          <defs>
+            <linearGradient id="g" x1="10" y1="5" x2="54" y2="59" gradientUnits="userSpaceOnUse">
+              <stop stop-color="#5eead4" />
+              <stop offset="1" stop-color="#818cf8" />
+            </linearGradient>
+          </defs>
+        </svg>
+        <div>
+          <h1>hybrid-pq</h1>
+          <p class="subtitle">Démonstration interactive — double sécurité post-quantique</p>
+        </div>
+      </header>
+
+      <p class="lede">
+        Une opération n'est acceptée que si <strong>les deux couches</strong> réussissent : la
+        classique (Ed25519, X25519) et la post-quantique (ML-DSA, ML-KEM). Cassez une couche,
+        l'ensemble est refusé. Tout s'exécute dans votre navigateur, aucune clé ne sort.
+      </p>
+
+      <div class="grid">
+        <section class="card" aria-labelledby="sign-title">
+          <h2 id="sign-title">Signatures hybrides <span class="tag" id="sign-suite">ML-DSA-65</span></h2>
+          <p class="hint">
+            Ed25519 et ML-DSA signent le même message. La vérification exige les deux signatures.
+          </p>
+          <label class="field" for="message">Message à signer</label>
+          <textarea id="message" rows="2">virement de 10 LAT vers bob</textarea>
+          <div class="row">
+            <button type="button" class="primary" id="sign">Signer avec les deux</button>
+            <button type="button" class="danger" id="break-mldsa">Casser ML-DSA</button>
+            <button type="button" class="danger" id="break-ed">Casser Ed25519</button>
+          </div>
+          <div class="result" aria-live="polite">
+            <div class="badges">
+              <span class="badge" id="ed-badge"><span class="dot"></span>Ed25519 : en attente</span>
+              <span class="badge" id="ml-badge"><span class="dot"></span>ML-DSA : en attente</span>
+            </div>
+            <span class="verdict" id="verdict">En attente</span>
+            <dl class="kv">
+              <dt>Signature hybride</dt>
+              <dd id="sig-size">—</dd>
+              <dt>Clé de vérification</dt>
+              <dd id="sig-pub">—</dd>
+            </dl>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="kem-title">
+          <h2 id="kem-title">Chiffrement hybride <span class="tag" id="kem-suite">ML-KEM-768</span></h2>
+          <p class="hint">
+            X25519 et ML-KEM dérivent une clé AES-256-GCM. Altérez le chiffré : l'authentification
+            échoue.
+          </p>
+          <label class="field" for="plaintext">Message à sceller</label>
+          <input type="text" id="plaintext" value="note privée pour bob" />
+          <div class="row">
+            <button type="button" class="primary" id="seal">Sceller</button>
+            <button type="button" class="danger" id="tamper">Altérer le chiffré</button>
+            <button type="button" id="open">Ouvrir</button>
+          </div>
+          <div class="result" aria-live="polite">
+            <div class="status" id="cipher-status">Aucun message scellé.</div>
+            <div class="status" id="open-result"></div>
+            <dl class="kv">
+              <dt>Chiffré hybride</dt>
+              <dd id="cipher-size">—</dd>
+            </dl>
+          </div>
+        </section>
+      </div>
+
+      <section class="card" style="margin-top: 18px" aria-labelledby="id-title">
+        <h2 id="id-title">Identité publique</h2>
+        <p class="hint">
+          L'identifiant engage les quatre clés publiques. Substituer une clé change l'identité,
+          donc l'adresse ne peut pas être réutilisée avec une clé échangée.
+        </p>
+        <div class="row" style="margin-top: 0">
+          <button type="button" id="rotate-kem">Substituer la clé ML-KEM</button>
+        </div>
+        <dl class="kv">
+          <dt>Adresse</dt>
+          <dd class="mono" id="identity">—</dd>
+        </dl>
+        <div class="status small muted" id="identity-note">
+          Les clés sont générées localement à l'ouverture de la page.
+        </div>
+      </section>
+
+      <footer>
+        Démonstration pédagogique. Les clés restent dans ce navigateur et ne protègent aucun actif
+        réel. Bibliothèque non auditée : voir la section « Sécurité et limites » du dépôt.
+      </footer>
+    </div>
+    <script>
+      /*__BUNDLE__*/
+    </script>
+  </body>
+</html>

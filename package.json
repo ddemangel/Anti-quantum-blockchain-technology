@@ -1,0 +1,45 @@
+{
+  "name": "hybrid-pq",
+  "version": "0.1.0",
+  "description": "Cryptographie hybride post-quantique (Ed25519 + ML-DSA, X25519 + ML-KEM), isomorphe Node.js et navigateur.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "sideEffects": false,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "demo": "node --import tsx examples/quickstart.ts",
+    "bench": "node --import tsx bench/bench.ts",
+    "prepack": "npm run build",
+    "clean": "rm -rf dist",
+    "build:demo": "node scripts/build-demo.mjs"
+  },
+  "dependencies": {
+    "@noble/curves": "^2.5.2",
+    "@noble/hashes": "^2.5.1",
+    "@noble/post-quantum": "^0.8.1"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.19.2",
+    "typescript": "^5.7.0"
+  }
+}
